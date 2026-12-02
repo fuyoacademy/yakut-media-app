@@ -1,4 +1,4 @@
-# rebuilt 2026-12-03 redesign
+# rebuilt 2026-12-03 launcher icon from user art + English label
 name: Build APK
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
           <!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;text-align:center;padding:40px;direction:rtl"><h2>ياقوت ميديا</h2><p>يلزم اتصال بالإنترنت لفتح التطبيق.</p><button onclick="location.href='https://fuyoacademy.github.io/yakut-media-app/'">إعادة المحاولة</button></body>
           HTML
           cat > capacitor.config.json <<'JSON'
-          {"appId":"com.yakutmedia.app","appName":"ياقوت ميديا","webDir":"www","server":{"url":"https://fuyoacademy.github.io/yakut-media-app/","androidScheme":"https"}}
+          {"appId":"com.yakutmedia.app","appName":"Yakut Media","webDir":"www","server":{"url":"https://fuyoacademy.github.io/yakut-media-app/","androidScheme":"https"}}
           JSON
           npx cap add android
       - name: Launcher icon
