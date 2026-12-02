@@ -1,4 +1,4 @@
-# rebuilt 2026-12-03 launcher icon from user art + English label
+# rebuilt 2026-12-03 circular icon from user art
 name: Build APK
 on:
   workflow_dispatch:
