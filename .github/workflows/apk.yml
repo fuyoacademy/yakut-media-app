@@ -1,4 +1,4 @@
-# rebuilt 2026-12-03 stable signing key + versionCode
+# rebuilt 2026-12-03b stable key via vars
 name: Build APK
 on:
   workflow_dispatch:
@@ -21,7 +21,7 @@ jobs:
       - name: Install stable signing key
         run: |
           mkdir -p ~/.android
-          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
+          echo "${{ vars.KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
       - name: Create Capacitor project
         run: |
           mkdir app && cd app
