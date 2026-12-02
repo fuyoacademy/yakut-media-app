@@ -1,4 +1,4 @@
-# rebuilt 2026-12-03 circular icon from user art
+# rebuilt 2026-12-03 stable signing key + versionCode
 name: Build APK
 on:
   workflow_dispatch:
@@ -18,6 +18,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Install stable signing key
+        run: |
+          mkdir -p ~/.android
+          echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
       - name: Create Capacitor project
         run: |
           mkdir app && cd app
@@ -31,6 +35,7 @@ jobs:
           {"appId":"com.yakutmedia.app","appName":"Yakut Media","webDir":"www","server":{"url":"https://fuyoacademy.github.io/yakut-media-app/","androidScheme":"https"}}
           JSON
           npx cap add android
+          sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/' app/android/app/build.gradle
       - name: Launcher icon
         run: |
           pip install pillow
