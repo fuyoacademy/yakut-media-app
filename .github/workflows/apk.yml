@@ -35,7 +35,7 @@ jobs:
           {"appId":"com.yakutmedia.app","appName":"Yakut Media","webDir":"www","server":{"url":"https://fuyoacademy.github.io/yakut-media-app/","androidScheme":"https"}}
           JSON
           npx cap add android
-          sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/' app/android/app/build.gradle
+          sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/' android/app/build.gradle
       - name: Launcher icon
         run: |
           pip install pillow
