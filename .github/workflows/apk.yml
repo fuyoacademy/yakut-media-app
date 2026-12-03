@@ -1,4 +1,4 @@
-# rebuilt 2026-12-03b stable key via vars
+# rebuilt 2026-12-03c release signing per app
 name: Build APK
 on:
   workflow_dispatch:
@@ -10,6 +10,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KS_PASS: ${{ secrets.RELEASE_STORE_PASSWORD }}
+      KS_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
     steps:
       - uses: actions/setup-node@v4
         with:
@@ -18,10 +21,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Install stable signing key
+      - name: Install release signing key
+        env:
+          KS_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
         run: |
-          mkdir -p ~/.android
-          echo "${{ vars.KEYSTORE_B64 }}" | base64 -d > ~/.android/debug.keystore
+          mkdir -p ~/keys
+          echo "$KS_B64" | base64 -d > ~/keys/release.keystore
       - name: Create Capacitor project
         run: |
           mkdir app && cd app
@@ -36,6 +41,26 @@ jobs:
           JSON
           npx cap add android
           sed -i 's/versionCode 1/versionCode ${{ github.run_number }}/' android/app/build.gradle
+          python3 - <<'PYPATCH'
+          p='android/app/build.gradle'
+          s=open(p).read()
+          a='android {'
+          sig=a+"""
+              signingConfigs {
+                  release {
+                      storeFile file('/home/runner/keys/release.keystore')
+                      storePassword System.getenv('KS_PASS')
+                      keyAlias System.getenv('KS_ALIAS')
+                      keyPassword System.getenv('KS_PASS')
+                  }
+              }"""
+          assert s.count(a)>=1, 'android block not found'
+          s=s.replace(a,sig,1)
+          import re
+          s2,n=re.subn(r'(buildTypes\s*\{\s*release\s*\{)', r'\1\n            signingConfig signingConfigs.release', s, count=1)
+          assert n==1, 'release buildType not found'
+          open(p,'w').write(s2)
+          PYPATCH
       - name: Launcher icon
         run: |
           pip install pillow
@@ -79,11 +104,11 @@ jobs:
           PY
       - name: Build
         working-directory: app/android
-        run: ./gradlew assembleDebug
+        run: ./gradlew assembleRelease
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/android/app/build/outputs/apk/debug/app-debug.apk yakut-media.apk
+          cp app/android/app/build/outputs/apk/release/app-release.apk yakut-media.apk
           gh release delete apk-latest --repo ${{ github.repository }} --yes --cleanup-tag || true
           gh release create apk-latest yakut-media.apk --repo ${{ github.repository }} --title "Yakut Media Android app" --notes "Android APK"
