@@ -294,6 +294,7 @@ let lang=localStorage.getItem('yk_lang')||'ar';
 function fmt(omr){
   const r=RATES[cur]||1, v=omr*r, s=(v>=20||Math.abs(v-Math.round(v))<0.05?Math.round(v):Math.round(v*10)/10).toString();
   const sym=(CURS.find(c=>c[0]===cur)||['','$'])[1];
+  if(cur==='OMR'&&lang==='ar') return (omr===0.5?'نصف':s)+' ريال عماني';
   return (cur==='USD'||cur==='EUR')?sym+' '+s:s+' '+sym;
 }
 function render(){
