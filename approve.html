@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Yakut Media - Design approval</title>
+<style>
+:root{--bg:#050c24;--c1:#1a1048;--c2:#100a30;--acc:#ec2c8c;--pur:#a855f7;--txt:#f4f2ff;--mut:#b9b3d9;--gold:#fbbf24;--ok:#22c55e}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,var(--bg),var(--c2));color:var(--txt);font-family:'Cairo','Segoe UI',Tahoma,Arial,sans-serif;min-height:100vh}
+.w{max-width:560px;margin:0 auto;padding:20px 16px 40px}h1{font-size:22px;margin:6px 0}h2{font-size:17px;margin:0 0 8px}
+.brand{color:var(--gold);font-weight:700;letter-spacing:.5px}.card{background:linear-gradient(145deg,var(--c1),var(--c2));border:1px solid #ffffff1f;border-radius:18px;padding:16px;margin:14px 0}
+.mut{color:var(--mut);font-size:14px}.pill{display:inline-block;background:#a855f733;border:1px solid var(--pur);border-radius:99px;padding:2px 12px;font-weight:700}
+img.d{width:100%;border-radius:12px;border:1px solid #ffffff22;background:#0003;margin-top:10px}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:14px}input,textarea{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff33;background:#0006;color:var(--txt);font:inherit}
+textarea{min-height:90px}.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button,.btn{flex:1;min-width:140px;padding:13px;border:0;border-radius:12px;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none;color:#fff}
+.yes{background:var(--ok)}.chg{background:var(--acc)}.gen{background:var(--pur)}
+.note{background:#fbbf2420;border:1px solid #fbbf2466;border-radius:12px;padding:10px;font-size:13px;color:#ffe9a8;margin-top:12px}
+.done{background:#22c55e22;border:1px solid var(--ok);border-radius:12px;padding:10px;margin-top:10px}.hide{display:none}
+code{word-break:break-all;display:block;background:#0006;padding:10px;border-radius:10px;font-size:12px;direction:ltr;text-align:left}
+</style></head><body><div class="w">
+<div class="brand">Yakut Media</div>
+<div id="app"></div>
+</div>
+<script>
+const WA='16085979243';
+const q=new URLSearchParams(location.search);
+const lang=(q.get('lang')||'ar')==='en'?'en':'ar';
+const S={ar:{title:'اعتماد التصميم',project:'المشروع',ver:'النسخة',approve:'أعتمد هذه النسخة',change:'أطلب تعديلات',comment:'ملاحظاتك (اختياري عند الاعتماد، مطلوبة عند طلب التعديل)',name:'اسمك',need:'اكتب ملاحظاتك أولًا.',needName:'اكتب اسمك.',
+ note:'هذا الاعتماد خاص بهذه النسخة فقط. أي نسخة جديدة تحتاج اعتمادًا جديدًا. زر الإرسال يفتح مسودة واتساب لتراجعها وترسلها بنفسك، ولا يُرسل شيء تلقائيًا. يصبح الاعتماد نهائيًا بعد تأكيد ياقوت ميديا.',
+ saved:'سُجّل قرارك لهذه النسخة على هذا الجهاز:',appr:'معتمد',chg:'تعديلات مطلوبة',stale:'تم اعتماد نسخة سابقة (',stale2:'). هذه نسخة جديدة وتحتاج اعتمادًا جديدًا.',
+ gen:'إنشاء رابط اعتماد',gen_t:'مولّد روابط الاعتماد (للفريق)',gen_h:'أنشئ رابطًا لكل نسخة تصميم. كل رابط يخص نسخة واحدة.',img:'رابط صورة التصميم (https، اختياري)',pn:'اسم المشروع',pv:'رقم النسخة (مثل 1 أو 2)',link:'الرابط:',copy:'نسخ الرابط',copied:'تم النسخ',bad:'رابط الصورة يجب أن يبدأ بـ https://',
+ wa_a:'أعتمد التصميم',wa_c:'أطلب تعديلات على التصميم',wa_p:'المشروع',wa_v:'النسخة',wa_n:'الاسم',wa_m:'ملاحظات'},
+en:{title:'Design approval',project:'Project',ver:'Version',approve:'Approve this version',change:'Request changes',comment:'Your comments (optional to approve, required to request changes)',name:'Your name',need:'Write your comments first.',needName:'Enter your name.',
+ note:'This approval covers this version only. A new version needs a new approval. The button opens a WhatsApp draft for you to review and send yourself; nothing is sent automatically. The approval is final once Yakut Media confirms it.',
+ saved:'Your decision for this version is saved on this device:',appr:'Approved',chg:'Changes requested',stale:'An earlier version was approved (',stale2:'). This is a new version and needs a new approval.',
+ gen:'Create approval link',gen_t:'Approval link generator (team)',gen_h:'Create one link per design version. Each link covers one version only.',img:'Design image URL (https, optional)',pn:'Project name',pv:'Version number (e.g. 1 or 2)',link:'Link:',copy:'Copy link',copied:'Copied',bad:'Image URL must start with https://',
+ wa_a:'I approve the design',wa_c:'I request changes to the design',wa_p:'Project',wa_v:'Version',wa_n:'Name',wa_m:'Comments'}}[lang];
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+const p=(q.get('p')||'').slice(0,80),v=(q.get('v')||'').slice(0,12),img=q.get('img')||'';
+const imgOk=/^https:\/\/[^\s"'<>]+$/.test(img);
+function view(){
+  const key='yakut-approval:'+p;let st=null;try{st=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  const same=st&&st.v===v,stale=st&&st.v!==v&&st.d==='approved';
+  $('#app').innerHTML=`<h1>${S.title}</h1><div class="card"><div class="mut">${S.project}</div><h2>${esc(p)}</h2><span class="pill">${S.ver} ${esc(v)}</span>${imgOk?`<img class="d" src="${esc(img)}" alt="">`:''}</div>
+  ${same?`<div class="done">${S.saved} <b>${st.d==='approved'?S.appr:S.chg}</b></div>`:''}${stale?`<div class="note">${S.stale}${esc(st.v)}${S.stale2}</div>`:''}
+  <div class="card"><label>${S.name}</label><input id="nm" maxlength="60"><label>${S.comment}</label><textarea id="cm" maxlength="600"></textarea>
+  <div class="row"><button class="yes" id="by">${S.approve}</button><button class="chg" id="bc">${S.change}</button></div><div class="note">${S.note}</div></div>`;
+  const go=d=>{const n=$('#nm').value.trim(),c=$('#cm').value.trim();if(!n){alert(S.needName);return}if(d==='changes'&&!c){alert(S.need);return}
+    localStorage.setItem(key,JSON.stringify({v,d,t:Date.now()}));
+    const t=`${d==='approved'?S.wa_a:S.wa_c}\n${S.wa_p}: ${p}\n${S.wa_v}: ${v}\n${S.wa_n}: ${n}${c?`\n${S.wa_m}: ${c}`:''}`;
+    location.href='https://wa.me/'+WA+'?text='+encodeURIComponent(t);setTimeout(view,400)};
+  $('#by').onclick=()=>go('approved');$('#bc').onclick=()=>go('changes');
+}
+function gen(){
+  $('#app').innerHTML=`<h1>${S.gen_t}</h1><div class="card"><div class="mut">${S.gen_h}</div><label>${S.pn}</label><input id="gp" maxlength="80"><label>${S.pv}</label><input id="gv" maxlength="12"><label>${S.img}</label><input id="gi" dir="ltr">
+  <div class="row"><button class="gen" id="gg">${S.gen}</button></div><div id="out" class="hide"><label>${S.link}</label><code id="lk"></code><div class="row"><button class="gen" id="cp">${S.copy}</button></div></div></div>`;
+  $('#gg').onclick=()=>{const pp=$('#gp').value.trim(),vv=$('#gv').value.trim(),ii=$('#gi').value.trim();if(!pp||!vv)return;if(ii&&!/^https:\/\//.test(ii)){alert(S.bad);return}
+    const u=new URL(location.href.split('?')[0]);u.searchParams.set('p',pp);u.searchParams.set('v',vv);if(ii)u.searchParams.set('img',ii);if(lang==='en')u.searchParams.set('lang','en');
+    $('#lk').textContent=u.toString();$('#out').classList.remove('hide');$('#cp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(u.toString());$('#cp').textContent=S.copied}};
+}
+(p&&v)?view():gen();
+</script></body></html>
