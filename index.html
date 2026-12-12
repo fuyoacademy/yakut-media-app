@@ -167,6 +167,8 @@ html[dir=ltr] #fPhone{text-align:start}
 .case .acts a,.case .acts button{flex:1;min-width:130px;text-align:center;border-radius:999px;padding:9px 12px;font-weight:800;font-size:12.5px;font-family:inherit;cursor:pointer;text-decoration:none}
 .case .acts a{border:1px solid var(--line);color:#fff;background:transparent}
 .case .acts button{border:0;color:#fff;background:linear-gradient(90deg,#e0248e,#b02df0)}
+.wask{margin-top:10px;border:1px solid var(--line);background:transparent;color:#fff;border-radius:999px;padding:8px 14px;font:800 12.5px inherit;font-family:inherit;cursor:pointer}
+.wask:active{background:rgba(224,36,142,.25)}
 .pkgd{margin:-6px 6px 12px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12.5px;line-height:1.7}
 .pkgd summary{cursor:pointer;font-weight:800;color:#e9c2ff}
 .pkgd b{display:block;margin-top:6px}.pkgd ul{margin:2px 0 0;padding-inline-start:18px}
@@ -335,7 +337,7 @@ Object.assign(T.ar,{"cs_t": "دراسات حالة", "cs_s": "ثلاثة أعم�
 Object.assign(T.ar,{reel_t:"فيديو أعمالنا",reel_s:"لمحة سريعة عن أعمال ياقوت ميديا في الإنتاج الإعلامي.",reel_retry:"أعد المحاولة",reel_fail:"تعذّر تشغيل الفيديو الآن."});
 Object.assign(T.en,{reel_t:"Our work reel",reel_s:"A quick look at Yakut Media's production work.",reel_retry:"Try again",reel_fail:"The video could not play just now."});
 Object.assign(T.tr,{reel_t:"İşlerimiz videosu",reel_s:"Yakut Media'nın prodüksiyon işlerine kısa bir bakış.",reel_retry:"Yeniden dene",reel_fail:"Video şu anda oynatılamadı."});
-const VER="1.4.0";let PKG=null;
+const VER="1.5.0";let PKG=null;
 let lang=localStorage.getItem('yk_lang')||'ar';
 function fmt(omr){
   const r=RATES[cur]||1, v=omr*r, s=(v>=20||Math.abs(v-Math.round(v))<0.05?Math.round(v):Math.round(v*10)/10).toString();
@@ -356,12 +358,12 @@ function render(){
   document.querySelectorAll('#curRow button').forEach(b=>b.onclick=()=>{cur=b.dataset.c;localStorage.setItem('yk_cur',cur);render()});
   document.getElementById('offGrid').innerHTML=t.offs.map((o,i)=>{const p=PRICES[i];return `<div class="offer" data-pickoff="${i}"><span class="chev">›</span><span class="sh" onclick="event.stopPropagation();shareOffer(${i})" title="شارك العرض">↗</span><div class="ot">${p.tag?`<span class="badge ${p.tag==='special'?'sp':''}">${t.tags[p.tag]}</span>`:''}<h3>${o[0]}</h3><p>${o[1]}</p></div><img src="${OFFARTS[i]}" alt=""><div class="pr"><b>${fmt(p.omr)}</b><span>${t.units[p.unit]}</span></div></div>`}).join('');
   document.getElementById('rateDate').textContent=t.rates_note+RATE_DATE;
-  document.getElementById('workRows').innerHTML=WORKS.map((w,i)=>{const x=t.works[i];return `<div class="wrow"><div class="tiles">${w.clients.map(c=>c.img?`<img class="tile logo" src="${c.img}" alt="">`:`<span class="tile txt ${c.cls}">${c.txt}</span>`).join('')}</div><div class="wtx"><h3>${x[0]}</h3><p>${x[1]}</p></div><img class="art" src="${w.art}" alt=""><span class="chev">›</span></div>`}).join('');
+  document.getElementById('workRows').innerHTML=WORKS.map((w,i)=>{const x=t.works[i];return `<div class="wrow"><div class="tiles">${w.clients.map(c=>c.img?`<img class="tile logo" src="${c.img}" alt="">`:`<span class="tile txt ${c.cls}">${c.txt}</span>`).join('')}</div><div class="wtx"><h3>${x[0]}</h3><p>${x[1]}</p><button type="button" class="wask" data-w="${i}">${(WASK[lang]||WASK.en).t}</button></div><img class="art" src="${w.art}" alt=""><span class="chev">›</span></div>`}).join('');
   const sel=document.getElementById('fSvc');
   sel.innerHTML=t.svcs.map(s=>`<option>${s[0]}</option>`).join('')+t.offs.map(o=>`<option>${o[0]}</option>`).join('')+`<option>${t.gen}</option>`;
   document.querySelectorAll('.c3').forEach(c=>c.onclick=()=>{const i=+c.dataset.pick;sel.selectedIndex=i;document.getElementById('quote').scrollIntoView({behavior:'smooth'})});
   document.querySelectorAll('.offer').forEach(c=>c.onclick=()=>pickPkg(+c.dataset.pickoff));
-  renderExtra();
+  renderExtra();wireWorkAsk();
 }
 
 function pickPkg(i){
@@ -429,6 +431,24 @@ function renderReel(){
   load();
 }
 
+/* «عايز مشروع زي ده»: كل عمل بيفتح نموذج عرض السعر ومعاه مرجع العمل ده بالاسم */
+const WASK={ar:{t:'عايز مشروع زي ده',ref:'على غرار عمل',fill:'مهتم بعمل زي: '},en:{t:'I want a project like this',ref:'Like our work in',fill:'Interested in work like: '},tr:{t:'Bunun gibi bir proje istiyorum',ref:'Şu çalışmamıza benzer',fill:'Şuna benzer bir çalışma istiyorum: '}};
+let WORKREF='';
+function workAskLabel(){return WASK[lang]||WASK.en}
+function wireWorkAsk(){
+  document.querySelectorAll('.wask').forEach(b=>{b.onclick=function(ev){
+    ev.stopPropagation();ev.preventDefault();
+    const D=T[lang]||T.en;
+    const i=+b.dataset.w,x=D.works[i];
+    if(!x)return;
+    WORKREF=x[0];
+    const msg=document.getElementById('fMsg');
+    if(msg&&(!msg.value.trim()||msg.dataset.auto==='1')){msg.value=workAskLabel().fill+x[0];msg.dataset.auto='1'}
+    const sel=document.getElementById('fSvc');
+    if(sel&&sel.options.length){const want=D.svcs.findIndex(s=>s[0]===x[0]);if(want>=0)sel.selectedIndex=want}
+    document.getElementById('quote').scrollIntoView({behavior:'smooth'});
+  }});
+}
 render();document.getElementById('ver').textContent='v'+VER;
 fetch('https://open.er-api.com/v6/latest/OMR').then(r=>r.json()).then(d=>{
   if(d&&d.result==='success'&&d.rates){let ok=true;CURS.forEach(c=>{if(!d.rates[c[0]])ok=false});
@@ -441,8 +461,9 @@ document.getElementById('qform').addEventListener('submit',e=>{
   const txt=lang==='ar'?`طلب عرض سعر — ياقوت ميديا%0Aالاسم: ${encodeURIComponent(n)}${p?'%0Aالهاتف: '+encodeURIComponent(p):''}%0Aالخدمة: ${encodeURIComponent(s)}%0Aالتفاصيل: ${encodeURIComponent(m)}`
     :lang==='tr'?`Fiyat teklifi talebi — Yakut Media%0Aİsim: ${encodeURIComponent(n)}${p?'%0ATelefon: '+encodeURIComponent(p):''}%0AHizmet: ${encodeURIComponent(s)}%0ADetaylar: ${encodeURIComponent(m)}`
     :`Quote request — Yakut Media%0AName: ${encodeURIComponent(n)}${p?'%0APhone: '+encodeURIComponent(p):''}%0AService: ${encodeURIComponent(s)}%0ADetails: ${encodeURIComponent(m)}`;
+  const wr=WORKREF?`%0A${encodeURIComponent(workAskLabel().ref+': '+WORKREF)}`:'';
   const lbl=lang==='ar'?['الباقة','العملة']:lang==='tr'?['Paket','Para birimi']:['Package','Currency'];const ex=(PKG?`%0A${lbl[0]}: ${encodeURIComponent(PKG.name+' ('+(PKG.from?T[lang].units.from+' ':'')+PKG.price+')')}`:'')+`%0A${lbl[1]}: ${cur}`;
-  window.open(`https://wa.me/${WA}?text=${txt}${ex}`,'_blank');
+  window.open(`https://wa.me/${WA}?text=${txt}${wr}${ex}`,'_blank');
 });
 let deferredPrompt;
 const inst=document.getElementById('install');
