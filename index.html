@@ -337,7 +337,7 @@ Object.assign(T.ar,{"cs_t": "دراسات حالة", "cs_s": "ثلاثة أعم�
 Object.assign(T.ar,{reel_t:"فيديو أعمالنا",reel_s:"لمحة سريعة عن أعمال ياقوت ميديا في الإنتاج الإعلامي.",reel_retry:"أعد المحاولة",reel_fail:"تعذّر تشغيل الفيديو الآن."});
 Object.assign(T.en,{reel_t:"Our work reel",reel_s:"A quick look at Yakut Media's production work.",reel_retry:"Try again",reel_fail:"The video could not play just now."});
 Object.assign(T.tr,{reel_t:"İşlerimiz videosu",reel_s:"Yakut Media'nın prodüksiyon işlerine kısa bir bakış.",reel_retry:"Yeniden dene",reel_fail:"Video şu anda oynatılamadı."});
-const VER="1.5.0";let PKG=null;
+const VER="1.5.1";let PKG=null;
 let lang=localStorage.getItem('yk_lang')||'ar';
 function fmt(omr){
   const r=RATES[cur]||1, v=omr*r, s=(v>=20||Math.abs(v-Math.round(v))<0.05?Math.round(v):Math.round(v*10)/10).toString();
@@ -360,7 +360,7 @@ function render(){
   document.getElementById('rateDate').textContent=t.rates_note+RATE_DATE;
   document.getElementById('workRows').innerHTML=WORKS.map((w,i)=>{const x=t.works[i];return `<div class="wrow"><div class="tiles">${w.clients.map(c=>c.img?`<img class="tile logo" src="${c.img}" alt="">`:`<span class="tile txt ${c.cls}">${c.txt}</span>`).join('')}</div><div class="wtx"><h3>${x[0]}</h3><p>${x[1]}</p><button type="button" class="wask" data-w="${i}">${(WASK[lang]||WASK.en).t}</button></div><img class="art" src="${w.art}" alt=""><span class="chev">›</span></div>`}).join('');
   const sel=document.getElementById('fSvc');
-  sel.innerHTML=t.svcs.map(s=>`<option>${s[0]}</option>`).join('')+t.offs.map(o=>`<option>${o[0]}</option>`).join('')+`<option>${t.gen}</option>`;
+  sel.innerHTML=t.svcs.map(s=>`<option>${s[0]}</option>`).join('')+t.offs.map(o=>`<option>${o[0]}</option>`).join('')+`<option>${t.gen}</option>`+t.works.map(w=>`<option>${(WASK[lang]||WASK.en).svc}: ${w[0]}</option>`).join('');
   document.querySelectorAll('.c3').forEach(c=>c.onclick=()=>{const i=+c.dataset.pick;sel.selectedIndex=i;document.getElementById('quote').scrollIntoView({behavior:'smooth'})});
   document.querySelectorAll('.offer').forEach(c=>c.onclick=()=>pickPkg(+c.dataset.pickoff));
   renderExtra();wireWorkAsk();
@@ -432,7 +432,7 @@ function renderReel(){
 }
 
 /* «عايز مشروع زي ده»: كل عمل بيفتح نموذج عرض السعر ومعاه مرجع العمل ده بالاسم */
-const WASK={ar:{t:'عايز مشروع زي ده',ref:'على غرار عمل',fill:'مهتم بعمل زي: '},en:{t:'I want a project like this',ref:'Like our work in',fill:'Interested in work like: '},tr:{t:'Bunun gibi bir proje istiyorum',ref:'Şu çalışmamıza benzer',fill:'Şuna benzer bir çalışma istiyorum: '}};
+const WASK={ar:{t:'عايز مشروع زي ده',ref:'على غرار عمل',fill:'مهتم بعمل زي: ',svc:'مشروع زي'},en:{t:'I want a project like this',ref:'Like our work in',fill:'Interested in work like: ',svc:'A project like'},tr:{t:'Bunun gibi bir proje istiyorum',ref:'Şu çalışmamıza benzer',fill:'Şuna benzer bir çalışma istiyorum: ',svc:'Şuna benzer proje'}};
 let WORKREF='';
 function workAskLabel(){return WASK[lang]||WASK.en}
 function wireWorkAsk(){
@@ -445,7 +445,7 @@ function wireWorkAsk(){
     const msg=document.getElementById('fMsg');
     if(msg&&(!msg.value.trim()||msg.dataset.auto==='1')){msg.value=workAskLabel().fill+x[0];msg.dataset.auto='1'}
     const sel=document.getElementById('fSvc');
-    if(sel&&sel.options.length){const want=D.svcs.findIndex(s=>s[0]===x[0]);if(want>=0)sel.selectedIndex=want}
+    if(sel&&sel.options.length){const want=D.svcs.length+D.offs.length+1+i;if(want<sel.options.length)sel.selectedIndex=want}
     document.getElementById('quote').scrollIntoView({behavior:'smooth'});
   }});
 }
