@@ -19,12 +19,12 @@ button.ghost{background:#ffffff18}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.row>button{flex:1;min-width:150px}
 .doc{background:#fff;color:#111;border-radius:14px;padding:18px;margin:12px 0}
 .doc h3{margin:0 0 2px;font-size:18px;color:#111}.doc .sub{color:#555;font-size:12px;margin-bottom:12px}
-.doc table{width:100%;border-collapse:collapse;font-size:13px}
+.doc table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}.doc td{word-break:break-word}
 .doc th,.doc td{text-align:start;vertical-align:top;padding:7px 6px;border-bottom:1px solid #e6e6ef}
 .doc th{width:34%;color:#444;font-weight:600}
 .doc ul{margin:0;padding-inline-start:18px;font-size:13px}
 .doc .foot{margin-top:12px;font-size:11.5px;color:#555;line-height:1.7}
-.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.panes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.panes>*{min-width:0}
 @media(max-width:900px){.panes{grid-template-columns:1fr}}
 code{word-break:break-all;display:block;background:#0006;padding:10px;border-radius:10px;font-size:12px;direction:ltr;text-align:left}
 .note{background:#fbbf2420;border:1px solid #fbbf2466;border-radius:12px;padding:10px;font-size:13px;color:#ffe9a8;margin-top:12px}
