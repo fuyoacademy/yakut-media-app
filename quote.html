@@ -79,7 +79,10 @@ function viewClient(d){
   $('#app').innerHTML='<h1>عرض سعر / Quotation</h1>'+
     '<div class="mut">'+esc(d.client||'')+(d.service?' — '+esc(d.service):'')+'</div>'+
     '<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>'+
-    '<div class="row"><button class="gold" onclick="window.print()">طباعة / Print</button><button class="ghost" id="editBtn">تعديل / Edit</button></div>';
+    '<div class="row"><button class="gold" onclick="window.print()">طباعة / Print</button>'+
+    '<button class="ghost" id="waBtn">أرسل العرض على واتساب / Send on WhatsApp</button>'+
+    '<button class="ghost" id="editBtn">تعديل / Edit</button></div>';
+  $('#waBtn').onclick=()=>{const url=location.href;const txt=(d.client?d.client+' — ':'')+'عرض سعر / Quotation'+(d.no?' '+d.no:'')+'\n'+url;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');};
   $('#editBtn').onclick=()=>{location.hash='';boot();};
 }
 
