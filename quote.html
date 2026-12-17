@@ -54,12 +54,29 @@ function scopeLines(txt){return String(txt||'').split('\n').map(l=>l.trim()).fil
 function durationAr(d){const u=UNITS[d.unit]||UNITS.workday,t=TRIGGERS[d.trigger]||TRIGGERS.deposit_content;return d.n+' '+u[0]+' من '+t[0];}
 function durationEn(d){const u=UNITS[d.unit]||UNITS.workday,t=TRIGGERS[d.trigger]||TRIGGERS.deposit_content;return d.n+' '+u[1]+' from '+t[1];}
 
-const D0={client:'',service:'',price:'',cur:'TRY',scope:'',rev:2,dur:{n:30,unit:'workday',trigger:'deposit_content'},valid:'',no:''};
+const D0={client:'',service:'',price:'',cur:'TRY',scope:'',rev:2,dur:{n:30,unit:'workday',trigger:'deposit_content'},valid:'',no:'',start:''};
+
+/* تاريخ التسليم المتوقع: يبدأ من تاريخ بدء التنفيذ، والعمل بيوم عمل = بدون السبت والأحد.
+   تقديري فقط — مفيش التزام بتاريخ ثابت، والأعياد مش محسوبة. */
+function addWork(startISO,n,unit){
+  const base=Date.parse(startISO); if(!Number.isFinite(base)) return '';
+  const step=Number(n)||0;
+  if(unit==='week'){ const t=new Date(base+step*7*86400000); return t.toISOString().slice(0,10); }
+  if(unit!=='workday'){ const t=new Date(base+step*86400000); return t.toISOString().slice(0,10); }
+  let t=new Date(base), left=step;
+  while(left>0){ t=new Date(t.getTime()+86400000); const wd=t.getUTCDay(); if(wd!==0&&wd!==6) left--; }
+  return t.toISOString().slice(0,10);
+}
+function etaText(d){
+  if(!d.start) return '';
+  const iso=addWork(d.start,d.dur&&d.dur.n,d.dur&&d.dur.unit);
+  return iso||'';
+}
 
 function renderDoc(d,lang){
   const ar=lang==='ar';
-  const L=ar?{title:'عرض سعر',sub:'ياقوت ميديا — للإنتاج الإعلامي والتسويق الرقمي',no:'رقم العرض',client:'العميل',service:'الخدمة',scope:'نطاق العمل',price:'السعر',rev:'التعديلات',dur:'مدة التنفيذ',valid:'صلاحية العرض',foot:'هذا العرض ساري حتى التاريخ المذكور. الأسعار بالعملة المذكورة ولا تشمل أي رسوم حكومية أو إعلانات مدفوعة إلا إذا ذُكر ذلك صراحة. بداية التنفيذ مرتبطة بالشرط المكتوب أعلاه.'}
-        :{title:'Quotation',sub:'Yakut Media — Media Production & Digital Marketing',no:'Quote no.',client:'Client',service:'Service',scope:'Scope of work',price:'Price',rev:'Revisions',dur:'Delivery',valid:'Valid until',foot:'This quotation is valid until the date above. Prices are in the stated currency and exclude government fees or paid ad spend unless stated. Work starts only when the condition above is met.'};
+  const L=ar?{title:'عرض سعر',sub:'ياقوت ميديا — للإنتاج الإعلامي والتسويق الرقمي',no:'رقم العرض',client:'العميل',service:'الخدمة',scope:'نطاق العمل',price:'السعر',rev:'التعديلات',dur:'مدة التنفيذ',eta:'التسليم المتوقع (تقديري)',valid:'صلاحية العرض',foot:'هذا العرض ساري حتى التاريخ المذكور. الأسعار بالعملة المذكورة ولا تشمل أي رسوم حكومية أو إعلانات مدفوعة إلا إذا ذُكر ذلك صراحة. بداية التنفيذ مرتبطة بالشرط المكتوب أعلاه.'}
+        :{title:'Quotation',sub:'Yakut Media — Media Production & Digital Marketing',no:'Quote no.',client:'Client',service:'Service',scope:'Scope of work',price:'Price',rev:'Revisions',dur:'Delivery',eta:'Expected delivery (indicative)',valid:'Valid until',foot:'This quotation is valid until the date above. Prices are in the stated currency and exclude government fees or paid ad spend unless stated. Work starts only when the condition above is met.'};
   const sc=scopeLines(d.scope).map(x=>ar?x.ar:x.en);
   return '<div class="doc" dir="'+(ar?'rtl':'ltr')+'">'+
     '<h3>'+L.title+'</h3><div class="sub">'+L.sub+'</div>'+
@@ -71,6 +88,7 @@ function renderDoc(d,lang){
     '<tr><th>'+L.price+'</th><td><b>'+esc(money(d.price,d.cur))+'</b></td></tr>'+
     '<tr><th>'+L.rev+'</th><td>'+esc(ar?revAr(d.rev):revEn(d.rev))+'</td></tr>'+
     '<tr><th>'+L.dur+'</th><td>'+esc(ar?durationAr(d.dur):durationEn(d.dur))+'</td></tr>'+
+    (etaText(d)?'<tr><th>'+L.eta+'</th><td>'+esc(etaText(d))+'</td></tr>':'')+
     (d.valid?'<tr><th>'+L.valid+'</th><td>'+esc(d.valid)+'</td></tr>':'')+
     '</table><div class="foot">'+L.foot+'</div></div>';
 }
@@ -100,7 +118,8 @@ function viewForm(d){
    '<div class="grid3"><div><label>مدة التنفيذ / Duration</label><input id="f_durn" inputmode="numeric" value="'+esc(d.dur.n)+'"></div>'+
    '<div><label>الوحدة / Unit</label><select id="f_duru">'+Object.entries(UNITS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.unit===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div>'+
    '<div><label>تبدأ من / Starts from</label><select id="f_durt">'+Object.entries(TRIGGERS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.trigger===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div></div>'+
-   '<div class="grid"><div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'"></div>'+
+   '<div class="grid3"><div><label>تاريخ بدء التنفيذ (تقديري) / Start date (indicative)</label><input id="f_start" type="date" value="'+esc(d.start||'')+'"></div>'+
+   '<div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'"></div>'+
    '<div><label>رقم العرض / Quote no. (اختياري)</label><input id="f_no" value="'+esc(d.no)+'"></div></div>'+
    '<div class="row"><button class="gold" id="gen">أنشئ النسختين / Generate</button><button class="ghost" id="copyLink">انسخ رابط العرض / Copy link</button></div>'+
    '<div id="linkBox" class="hide"><label>رابط العرض للعميل (فيه النسختان):</label><code id="linkTxt"></code></div>'+
@@ -108,9 +127,9 @@ function viewForm(d){
   const read=()=>({client:$('#f_client').value.trim(),service:$('#f_service').value.trim(),scope:$('#f_scope').value,
     price:$('#f_price').value.trim(),cur:$('#f_cur').value,rev:$('#f_rev').value.trim(),
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
-    valid:$('#f_valid').value,no:$('#f_no').value.trim()});
+    valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:''});
   const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';return d;};
-  ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
+  ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
   show();
   $('#gen').onclick=()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
   $('#copyLink').onclick=async()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);try{await navigator.clipboard.writeText(url);$('#gen').click();}catch(e){$('#gen').click();}};
