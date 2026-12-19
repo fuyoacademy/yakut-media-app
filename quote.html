@@ -129,6 +129,7 @@ function viewForm(d){
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
     valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:''});
   const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';return d;};
+  const vEl=$('#f_valid'); if(vEl&&!vEl.value){ vEl.value=new Date(Date.now()+15*86400000).toISOString().slice(0,10); }
   ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
   show();
   $('#gen').onclick=()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
