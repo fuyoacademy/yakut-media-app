@@ -93,13 +93,35 @@ function renderDoc(d,lang){
     '</table><div class="foot">'+L.foot+'</div></div>';
 }
 
+/* نص العرض كنص عادي — للنسخ في إيميل أو رسالة، من غير لينك */
+function quoteText(d){
+  const sc=scopeLines(d.scope);
+  const ar=['عرض سعر'+(d.no?' '+d.no:''),'العميل: '+(d.client||'—'),'الخدمة: '+(d.service||'—')];
+  if(sc.length) ar.push('نطاق العمل:', ...sc.map(x=>'• '+x.ar));
+  ar.push('السعر: '+money(d.price,d.cur),'التعديلات: '+revAr(d.rev),'مدة التنفيذ: '+durationAr(d.dur));
+  if(etaText(d)) ar.push('التسليم المتوقع (تقديري): '+etaText(d));
+  if(d.valid) ar.push('صلاحية العرض: '+d.valid);
+  const en=['Quotation'+(d.no?' '+d.no:''),'Client: '+(d.client||'—'),'Service: '+(d.service||'—')];
+  if(sc.length) en.push('Scope of work:', ...sc.map(x=>'• '+x.en));
+  en.push('Price: '+money(d.price,d.cur),'Revisions: '+revEn(d.rev),'Delivery: '+durationEn(d.dur));
+  if(etaText(d)) en.push('Expected delivery (indicative): '+etaText(d));
+  if(d.valid) en.push('Valid until: '+d.valid);
+  return ar.join('\n')+'\n\n'+en.join('\n');
+}
+async function copyText(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); return ok; }
+}
+
 function viewClient(d){
   $('#app').innerHTML='<h1>عرض سعر / Quotation</h1>'+
     '<div class="mut">'+esc(d.client||'')+(d.service?' — '+esc(d.service):'')+'</div>'+
     '<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>'+
     '<div class="row"><button class="gold" onclick="window.print()">طباعة / Print</button>'+
     '<button class="ghost" id="waBtn">أرسل العرض على واتساب / Send on WhatsApp</button>'+
+    '<button class="ghost" id="copyTxtBtn">انسخ نص العرض / Copy quote text</button>'+
     '<button class="ghost" id="editBtn">تعديل / Edit</button></div>';
+  $('#copyTxtBtn').onclick=async()=>{ const ok=await copyText(quoteText(d)); const b=$('#copyTxtBtn'); b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed'; setTimeout(()=>{b.textContent='انسخ نص العرض / Copy quote text';},1800); };
   $('#waBtn').onclick=()=>{const url=location.href;const txt=(d.client?d.client+' — ':'')+'عرض سعر / Quotation'+(d.no?' '+d.no:'')+'\n'+url;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');};
   $('#editBtn').onclick=()=>{location.hash='';boot();};
 }
