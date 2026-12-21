@@ -33,11 +33,16 @@
     var src = meta.shot ? String(meta.shot) : '';
     if (!src) return { src: '', label: '', approved: false, reason: 'مفيش لقطة مرفقة للفيديو.' };
     if (meta.shot_approved !== true) return { src: '', label: '', approved: false, reason: NOT_APPROVED };
-    var label = meta.shot_label ? String(meta.shot_label) : 'لقطة معتمدة من صفحة الأعمال';
+    var label = 'صورة العمل المنشورة على الصفحة العامة';
     return { src: src, label: label, approved: true, reason: '' };
   }
 
   /**
+   * الحقول المسموح قراءتها — من الصفحة العامة بس:
+   *   c[0] الاسم · c[1] القطاع · c[2] المطلوب · c[3] ما سُلّم · c[4] رابط العينة المنشور
+   *   meta.shot (أصل الصورة المعتمدة) · meta.shot_approved · meta.result · meta.result_source
+   * أي مفتاح تاني في meta بيتجاهل تمامًا، حتى لو حد مرّره بالغلط.
+   *
    * buildVideoDraft(c, meta)
    * c    = [الاسم، القطاع، المشكلة، المسلَّم، رابط العينة] زي ما هي في صفحة الأعمال
    * meta = {shot, shot_approved, shot_note, result, result_source}
@@ -62,11 +67,11 @@
     lines.push('٢) لقطة من الشغل');
     if (shot.approved) {
       lines.push('اللقطة: ' + shot.label);
-      if (meta.shot_note) lines.push('وصف اللقطة: ' + String(meta.shot_note));
     } else {
       lines.push('اللقطة: ' + shot.reason);
     }
     lines.push('المسلَّم: ' + (delivered || '—'));
+    if (c[4]) lines.push('رابط العينة المنشور: ' + c[4]);
     lines.push('');
     lines.push('٣) النتيجة الموثّقة');
     lines.push(res.text);

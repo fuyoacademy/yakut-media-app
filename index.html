@@ -344,9 +344,9 @@ const CASEIMG=["data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAA0JCgsKC
    مفيش أرقام من غير مصدر، ومفيش صورة غير معتمدة تظهر. */
 const VY_INTERNAL = /(?:^|[?&])team=1(?:&|$)/.test(location.search);
 const VY_META = [
-  { shot: CASEIMG[0], shot_label: 'غلاف من شبكة منشورات إنستغرام', shot_approved: true, shot_note: 'منشورات ٣ ثم ٦ ثم ٩ بغلاف موحّد', result: '', result_source: '' },
-  { shot: CASEIMG[1], shot_label: 'غلاف من منشورات المتجر', shot_approved: true, shot_note: 'منشورات تعريفية بتصميم شطرنج', result: '', result_source: '' },
-  { shot: CASEIMG[2], shot_label: 'لقطة من واجهة متجر ماضي أوغلو', shot_approved: true, shot_note: 'واجهة المتجر بثلاث لغات', result: '', result_source: '' }
+  { shot: CASEIMG[0], shot_approved: true, result: '', result_source: '' },
+  { shot: CASEIMG[1], shot_approved: true, result: '', result_source: '' },
+  { shot: CASEIMG[2], shot_approved: true, result: '', result_source: '' }
 ];
 function showVideoDraft(i){
   const t=T[lang], c=t.cases[i], card=document.querySelectorAll('.case')[i];
