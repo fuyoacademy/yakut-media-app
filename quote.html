@@ -29,6 +29,15 @@ button.ghost{background:#ffffff18}
 code{word-break:break-all;display:block;background:#0006;padding:10px;border-radius:10px;font-size:12px;direction:ltr;text-align:left}
 .note{background:#fbbf2420;border:1px solid #fbbf2466;border-radius:12px;padding:10px;font-size:13px;color:#ffe9a8;margin-top:12px}
 .hide{display:none}
+@media print{
+  @page{margin:14mm}
+  body{background:#fff;color:#000}
+  .w{max-width:none;padding:0}
+  h1,.mut,.row,.note,code{display:none!important}
+  .panes{display:block}
+  .doc{margin:0 0 16px;padding:0;border-radius:0;box-shadow:none;break-inside:avoid}
+  .doc table{break-inside:avoid}
+}
 </style></head><body><div class="w">
 <div class="brand">Yakut Media</div>
 <div id="app"></div>
