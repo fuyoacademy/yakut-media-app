@@ -29,6 +29,9 @@ button.ghost{background:#ffffff18}
 code{word-break:break-all;display:block;background:#0006;padding:10px;border-radius:10px;font-size:12px;direction:ltr;text-align:left}
 .note{background:#fbbf2420;border:1px solid #fbbf2466;border-radius:12px;padding:10px;font-size:13px;color:#ffe9a8;margin-top:12px}
 .hide{display:none}
+.exp{background:#fee2e2;border:1px solid #ef4444;color:#7f1d1d;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin:10px 0 0}
+.soon{background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin:10px 0 0}
+.warnline{color:#ffb4b4;font-size:12.5px;margin-top:6px}
 @media print{
   @page{margin:14mm}
   body{background:#fff;color:#000}
@@ -37,11 +40,13 @@ code{word-break:break-all;display:block;background:#0006;padding:10px;border-rad
   .panes{display:block}
   .doc{margin:0 0 16px;padding:0;border-radius:0;box-shadow:none;break-inside:avoid}
   .doc table{break-inside:avoid}
+  .exp,.soon{display:block!important;break-inside:avoid;border-width:1.5px}
 }
 </style></head><body><div class="w">
 <div class="brand">Yakut Media</div>
 <div id="app"></div>
 </div>
+<script src="quote-expiry.js"></script>
 <script>
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -99,7 +104,13 @@ function renderDoc(d,lang){
     '<tr><th>'+L.dur+'</th><td>'+esc(ar?durationAr(d.dur):durationEn(d.dur))+'</td></tr>'+
     (etaText(d)?'<tr><th>'+L.eta+'</th><td>'+esc(etaText(d))+'</td></tr>':'')+
     (d.valid?'<tr><th>'+L.valid+'</th><td>'+esc(d.valid)+'</td></tr>':'')+
-    '</table><div class="foot">'+L.foot+'</div></div>';
+    '</table>'+expiryBanner(d,lang)+'<div class="foot">'+L.foot+'</div></div>';
+}
+
+/* علامة الصلاحية: عرض منتهي لازم يبان عليه إنه منتهي، في الشاشة وفي الطباعة */
+function expiryBanner(d,lang){
+  const b=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),lang);
+  return b.show?'<div class="'+(b.kind==='expired'?'exp':'soon')+'">'+esc(b.text)+'</div>':'';
 }
 
 /* نص العرض كنص عادي — للنسخ في إيميل أو رسالة، من غير لينك */
@@ -110,11 +121,13 @@ function quoteText(d){
   ar.push('السعر: '+money(d.price,d.cur),'التعديلات: '+revAr(d.rev),'مدة التنفيذ: '+durationAr(d.dur));
   if(etaText(d)) ar.push('التسليم المتوقع (تقديري): '+etaText(d));
   if(d.valid) ar.push('صلاحية العرض: '+d.valid);
+  const exAr=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); if(exAr.show) ar.push(exAr.text);
   const en=['Quotation'+(d.no?' '+d.no:''),'Client: '+(d.client||'—'),'Service: '+(d.service||'—')];
   if(sc.length) en.push('Scope of work:', ...sc.map(x=>'• '+x.en));
   en.push('Price: '+money(d.price,d.cur),'Revisions: '+revEn(d.rev),'Delivery: '+durationEn(d.dur));
   if(etaText(d)) en.push('Expected delivery (indicative): '+etaText(d));
   if(d.valid) en.push('Valid until: '+d.valid);
+  const exEn=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'en'); if(exEn.show) en.push(exEn.text);
   return ar.join('\n')+'\n\n'+en.join('\n');
 }
 async function copyText(t){
@@ -150,7 +163,7 @@ function viewForm(d){
    '<div><label>الوحدة / Unit</label><select id="f_duru">'+Object.entries(UNITS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.unit===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div>'+
    '<div><label>تبدأ من / Starts from</label><select id="f_durt">'+Object.entries(TRIGGERS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.trigger===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div></div>'+
    '<div class="grid3"><div><label>تاريخ بدء التنفيذ (تقديري) / Start date (indicative)</label><input id="f_start" type="date" value="'+esc(d.start||'')+'"></div>'+
-   '<div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'"></div>'+
+   '<div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'"><div class="warnline" id="validWarn"></div></div>'+
    '<div><label>رقم العرض / Quote no. (اختياري)</label><input id="f_no" value="'+esc(d.no)+'"></div></div>'+
    '<div class="row"><button class="gold" id="gen">أنشئ النسختين / Generate</button><button class="ghost" id="copyLink">انسخ رابط العرض / Copy link</button></div>'+
    '<div id="linkBox" class="hide"><label>رابط العرض للعميل (فيه النسختان):</label><code id="linkTxt"></code></div>'+
@@ -159,7 +172,9 @@ function viewForm(d){
     price:$('#f_price').value.trim(),cur:$('#f_cur').value,rev:$('#f_rev').value.trim(),
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
     valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:''});
-  const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';return d;};
+  const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';
+    const w=$('#validWarn'); if(w){const b=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); w.textContent=b.show?b.text:'';}
+    return d;};
   const vEl=$('#f_valid'); if(vEl&&!vEl.value){ vEl.value=new Date(Date.now()+15*86400000).toISOString().slice(0,10); }
   ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
   show();
