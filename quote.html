@@ -135,6 +135,15 @@ async function copyText(t){
   catch(e){ const ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); let ok=false; try{ ok=document.execCommand('copy'); }catch(_){} ta.remove(); return ok; }
 }
 
+/* نص رسالة واتساب: العرض كامل مع اللينك، ولو طويل نبعته مختصر —
+   واتساب بيقصّ الرسائل الطويلة، والمهم إن العميل يشوف السعر والخدمة مهما حصل */
+const WA_MAX=1500;
+function waText(d,url){
+  const short=(d.client?d.client+' — ':'')+'عرض سعر / Quotation'+(d.no?' '+d.no:'')+'\n'+url;
+  const full=quoteText(d)+'\n\n'+url;
+  return full.length<=WA_MAX?full:short;
+}
+
 function viewClient(d){
   $('#app').innerHTML='<h1>عرض سعر / Quotation</h1>'+
     '<div class="mut">'+esc(d.client||'')+(d.service?' — '+esc(d.service):'')+'</div>'+
@@ -144,7 +153,7 @@ function viewClient(d){
     '<button class="ghost" id="copyTxtBtn">انسخ نص العرض / Copy quote text</button>'+
     '<button class="ghost" id="editBtn">تعديل / Edit</button></div>';
   $('#copyTxtBtn').onclick=async()=>{ const ok=await copyText(quoteText(d)); const b=$('#copyTxtBtn'); b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed'; setTimeout(()=>{b.textContent='انسخ نص العرض / Copy quote text';},1800); };
-  $('#waBtn').onclick=()=>{const url=location.href;const txt=(d.client?d.client+' — ':'')+'عرض سعر / Quotation'+(d.no?' '+d.no:'')+'\n'+url;window.open('https://wa.me/?text='+encodeURIComponent(txt),'_blank');};
+  $('#waBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(waText(d,location.href)),'_blank');};
   $('#editBtn').onclick=()=>{location.hash='';boot();};
 }
 
