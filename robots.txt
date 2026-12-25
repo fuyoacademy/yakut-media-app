@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+# صفحات فيها بيانات عملاء — ممنوع فهرستها
+Disallow: /quote.html
+Disallow: /approve.html
+
+Sitemap: https://app.yakutmedia.com/sitemap.xml
