@@ -69,6 +69,7 @@ function scopeLines(txt){return String(txt||'').split('\n').map(l=>l.trim()).fil
 function durationAr(d){const u=UNITS[d.unit]||UNITS.workday,t=TRIGGERS[d.trigger]||TRIGGERS.deposit_content;return d.n+' '+u[0]+' من '+t[0];}
 function durationEn(d){const u=UNITS[d.unit]||UNITS.workday,t=TRIGGERS[d.trigger]||TRIGGERS.deposit_content;return d.n+' '+u[1]+' from '+t[1];}
 
+let CURRENT_ISSUE=''; // تاريخ الإصدار: النهاردة للعرض الجديد، أو اللي جاي في اللينك
 const D0={client:'',service:'',price:'',cur:'TRY',scope:'',rev:2,dur:{n:30,unit:'workday',trigger:'deposit_content'},valid:'',no:'',start:''};
 
 /* تاريخ التسليم المتوقع: يبدأ من تاريخ بدء التنفيذ، والعمل بيوم عمل = بدون السبت والأحد.
@@ -90,13 +91,14 @@ function etaText(d){
 
 function renderDoc(d,lang){
   const ar=lang==='ar';
-  const L=ar?{title:'عرض سعر',sub:'ياقوت ميديا — للإنتاج الإعلامي والتسويق الرقمي',no:'رقم العرض',client:'العميل',service:'الخدمة',scope:'نطاق العمل',price:'السعر',rev:'التعديلات',dur:'مدة التنفيذ',eta:'التسليم المتوقع (تقديري)',valid:'صلاحية العرض',foot:'هذا العرض ساري حتى التاريخ المذكور. الأسعار بالعملة المذكورة ولا تشمل أي رسوم حكومية أو إعلانات مدفوعة إلا إذا ذُكر ذلك صراحة. بداية التنفيذ مرتبطة بالشرط المكتوب أعلاه.'}
-        :{title:'Quotation',sub:'Yakut Media — Media Production & Digital Marketing',no:'Quote no.',client:'Client',service:'Service',scope:'Scope of work',price:'Price',rev:'Revisions',dur:'Delivery',eta:'Expected delivery (indicative)',valid:'Valid until',foot:'This quotation is valid until the date above. Prices are in the stated currency and exclude government fees or paid ad spend unless stated. Work starts only when the condition above is met.'};
+  const L=ar?{title:'عرض سعر',sub:'ياقوت ميديا — للإنتاج الإعلامي والتسويق الرقمي',no:'رقم العرض',issued:'تاريخ الإصدار',client:'العميل',service:'الخدمة',scope:'نطاق العمل',price:'السعر',rev:'التعديلات',dur:'مدة التنفيذ',eta:'التسليم المتوقع (تقديري)',valid:'صلاحية العرض',foot:'هذا العرض ساري حتى التاريخ المذكور. الأسعار بالعملة المذكورة ولا تشمل أي رسوم حكومية أو إعلانات مدفوعة إلا إذا ذُكر ذلك صراحة. بداية التنفيذ مرتبطة بالشرط المكتوب أعلاه.'}
+        :{title:'Quotation',sub:'Yakut Media — Media Production & Digital Marketing',no:'Quote no.',issued:'Issue date',client:'Client',service:'Service',scope:'Scope of work',price:'Price',rev:'Revisions',dur:'Delivery',eta:'Expected delivery (indicative)',valid:'Valid until',foot:'This quotation is valid until the date above. Prices are in the stated currency and exclude government fees or paid ad spend unless stated. Work starts only when the condition above is met.'};
   const sc=scopeLines(d.scope).map(x=>ar?x.ar:x.en);
   return '<div class="doc" dir="'+(ar?'rtl':'ltr')+'">'+
     '<h3>'+L.title+'</h3><div class="sub">'+L.sub+'</div>'+
     '<table>'+
     (d.no?'<tr><th>'+L.no+'</th><td>'+esc(d.no)+'</td></tr>':'')+
+    (issueDate(d)?'<tr><th>'+L.issued+'</th><td>'+esc(issueDate(d))+'</td></tr>':'')+
     '<tr><th>'+L.client+'</th><td>'+esc(d.client||'—')+'</td></tr>'+
     '<tr><th>'+L.service+'</th><td>'+esc(d.service||'—')+'</td></tr>'+
     (sc.length?'<tr><th>'+L.scope+'</th><td><ul>'+sc.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></td></tr>':'')+
@@ -107,6 +109,9 @@ function renderDoc(d,lang){
     (d.valid?'<tr><th>'+L.valid+'</th><td>'+esc(d.valid)+'</td></tr>':'')+
     '</table>'+expiryBanner(d,lang)+'<div class="foot">'+L.foot+'</div></div>';
 }
+
+/* تاريخ الإصدار: يوم إنشاء العرض، ومحمول في اللينك نفسه عشان ما يتغيّرش لو اتفتح بعدين */
+function issueDate(d){ return (d && d.issue) ? d.issue : ''; }
 
 /* علامة الصلاحية: عرض منتهي لازم يبان عليه إنه منتهي، في الشاشة وفي الطباعة */
 function expiryBanner(d,lang){
@@ -119,12 +124,14 @@ function quoteText(d){
   const sc=scopeLines(d.scope);
   const ar=['عرض سعر'+(d.no?' '+d.no:''),'العميل: '+(d.client||'—'),'الخدمة: '+(d.service||'—')];
   if(sc.length) ar.push('نطاق العمل:', ...sc.map(x=>'• '+x.ar));
+  if(issueDate(d)) ar.push('تاريخ الإصدار: '+issueDate(d));
   ar.push('السعر: '+money(d.price,d.cur),'التعديلات: '+revAr(d.rev),'مدة التنفيذ: '+durationAr(d.dur));
   if(etaText(d)) ar.push('التسليم المتوقع (تقديري): '+etaText(d));
   if(d.valid) ar.push('صلاحية العرض: '+d.valid);
   const exAr=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); if(exAr.show) ar.push(exAr.text);
   const en=['Quotation'+(d.no?' '+d.no:''),'Client: '+(d.client||'—'),'Service: '+(d.service||'—')];
   if(sc.length) en.push('Scope of work:', ...sc.map(x=>'• '+x.en));
+  if(issueDate(d)) en.push('Issue date: '+issueDate(d));
   en.push('Price: '+money(d.price,d.cur),'Revisions: '+revEn(d.rev),'Delivery: '+durationEn(d.dur));
   if(etaText(d)) en.push('Expected delivery (indicative): '+etaText(d));
   if(d.valid) en.push('Valid until: '+d.valid);
@@ -183,7 +190,7 @@ function viewForm(d){
   const read=()=>({client:$('#f_client').value.trim(),service:$('#f_service').value.trim(),scope:$('#f_scope').value,
     price:$('#f_price').value.trim(),cur:$('#f_cur').value,rev:$('#f_rev').value.trim(),
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
-    valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:''});
+    valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:'',issue:CURRENT_ISSUE});
   const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';
     const w=$('#validWarn'); if(w){const b=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); w.textContent=b.show?b.text:'';}
     return d;};
@@ -196,14 +203,15 @@ function viewForm(d){
     $('#f_valid').value=iso; show();
   });});
   show();
-  $('#gen').onclick=()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
+  $('#gen').onclick=()=>{const d=read();if(!d.issue){const t=new Date();d.issue=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
   $('#copyLink').onclick=async()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);try{await navigator.clipboard.writeText(url);$('#gen').click();}catch(e){$('#gen').click();}};
 }
 
 function boot(){
   const h=location.hash||'';
-  if(h.startsWith('#d=')){try{const d=dec(h.slice(3));viewClient(Object.assign({},D0,d));return;}catch(e){}}
-  viewForm(D0);
+  if(h.startsWith('#d=')){try{const d=dec(h.slice(3));CURRENT_ISSUE=d.issue||'';viewClient(Object.assign({},D0,d));return;}catch(e){}}
+  const t=new Date();CURRENT_ISSUE=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+  viewForm(Object.assign({},D0,{issue:CURRENT_ISSUE}));
 }
 boot();
 </script></body></html>
