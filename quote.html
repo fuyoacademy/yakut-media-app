@@ -31,6 +31,7 @@ code{word-break:break-all;display:block;background:#0006;padding:10px;border-rad
 .hide{display:none}
 .exp{background:#fee2e2;border:1px solid #ef4444;color:#7f1d1d;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin:10px 0 0}
 .soon{background:#fef3c7;border:1px solid #f59e0b;color:#78350f;border-radius:10px;padding:9px 11px;font-size:13px;font-weight:700;margin:10px 0 0}
+.chips{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}.chip{background:#ffffff14;border:1px solid #ffffff2e;color:var(--txt);border-radius:999px;padding:5px 10px;font-size:12px;cursor:pointer}.chip:hover{background:#ffffff26}
 .warnline{color:#ffb4b4;font-size:12.5px;margin-top:6px}
 @media print{
   @page{margin:14mm}
@@ -172,7 +173,9 @@ function viewForm(d){
    '<div><label>الوحدة / Unit</label><select id="f_duru">'+Object.entries(UNITS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.unit===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div>'+
    '<div><label>تبدأ من / Starts from</label><select id="f_durt">'+Object.entries(TRIGGERS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.trigger===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div></div>'+
    '<div class="grid3"><div><label>تاريخ بدء التنفيذ (تقديري) / Start date (indicative)</label><input id="f_start" type="date" value="'+esc(d.start||'')+'"></div>'+
-   '<div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'"><div class="warnline" id="validWarn"></div></div>'+
+   '<div><label>صلاحية العرض / Valid until</label><input id="f_valid" type="date" value="'+esc(d.valid)+'">'+
+   '<div class="chips">'+[7,15,30].map(n=>'<button type="button" class="chip" data-days="'+n+'">'+n+' يوم / '+n+'d</button>').join('')+'</div>'+
+   '<div class="warnline" id="validWarn"></div></div>'+
    '<div><label>رقم العرض / Quote no. (اختياري)</label><input id="f_no" value="'+esc(d.no)+'"></div></div>'+
    '<div class="row"><button class="gold" id="gen">أنشئ النسختين / Generate</button><button class="ghost" id="copyLink">انسخ رابط العرض / Copy link</button></div>'+
    '<div id="linkBox" class="hide"><label>رابط العرض للعميل (فيه النسختان):</label><code id="linkTxt"></code></div>'+
@@ -186,6 +189,12 @@ function viewForm(d){
     return d;};
   const vEl=$('#f_valid'); if(vEl&&!vEl.value){ vEl.value=new Date(Date.now()+15*86400000).toISOString().slice(0,10); }
   ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
+  // اختيار سريع للصلاحية: ٧ / ١٥ / ٣٠ يوم من النهاردة بدل ما تتكتب بالتاريخ كل مرة
+  document.querySelectorAll('.chip[data-days]').forEach(b=>{b.addEventListener('click',()=>{
+    const days=Number(b.dataset.days)||0; const t=new Date(Date.now()+days*86400000);
+    const iso=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');
+    $('#f_valid').value=iso; show();
+  });});
   show();
   $('#gen').onclick=()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
   $('#copyLink').onclick=async()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);try{await navigator.clipboard.writeText(url);$('#gen').click();}catch(e){$('#gen').click();}};
