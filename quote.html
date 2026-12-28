@@ -152,6 +152,12 @@ function waText(d,url){
   return full.length<=WA_MAX?full:short;
 }
 
+/* رسالة طلب التعديل: بترجع للفريق برقم العرض وتاريخ إصداره عشان يعرفوا أنهي نسخة بالظبط */
+function revText(d){
+  const ref=[d.no?'#'+d.no:'',issueDate(d)].filter(Boolean).join(' · ');
+  return 'بخصوص عرض السعر'+(ref?' '+ref:'')+(d.client?' — '+d.client:'')+': عايز أعدّل حاجة في العرض. / About quotation'+(ref?' '+ref:'')+': I would like a change.';
+}
+
 function viewClient(d){
   $('#app').innerHTML='<h1>عرض سعر / Quotation</h1>'+
     '<div class="mut">'+esc(d.client||'')+(d.service?' — '+esc(d.service):'')+'</div>'+
@@ -159,10 +165,12 @@ function viewClient(d){
     '<div class="row"><button class="gold" onclick="window.print()">طباعة / Print</button>'+
     '<button class="ghost" id="waBtn">أرسل العرض على واتساب / Send on WhatsApp</button>'+
     '<button class="ghost" id="copyTxtBtn">انسخ نص العرض / Copy quote text</button>'+
-    '<button class="ghost" id="editBtn">تعديل / Edit</button></div>';
+    '<button class="ghost" id="editBtn">تعديل / Edit</button>'+
+    '<button class="ghost" id="revBtn">اطلب تعديل على العرض / Request a change</button></div>';
   $('#copyTxtBtn').onclick=async()=>{ const ok=await copyText(quoteText(d)); const b=$('#copyTxtBtn'); b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed'; setTimeout(()=>{b.textContent='انسخ نص العرض / Copy quote text';},1800); };
   $('#waBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(waText(d,location.href)),'_blank');};
   $('#editBtn').onclick=()=>{location.hash='';boot();};
+  $('#revBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(revText(d)),'_blank');};
 }
 
 function viewForm(d){
