@@ -166,11 +166,13 @@ function viewClient(d){
     '<button class="ghost" id="waBtn">أرسل العرض على واتساب / Send on WhatsApp</button>'+
     '<button class="ghost" id="copyTxtBtn">انسخ نص العرض / Copy quote text</button>'+
     '<button class="ghost" id="editBtn">تعديل / Edit</button>'+
-    '<button class="ghost" id="revBtn">اطلب تعديل على العرض / Request a change</button></div>';
+    '<button class="ghost" id="revBtn">اطلب تعديل على العرض / Request a change</button>'+
+    '<button class="ghost" id="linkBtn">انسخ رابط العرض / Copy link</button></div>';
   $('#copyTxtBtn').onclick=async()=>{ const ok=await copyText(quoteText(d)); const b=$('#copyTxtBtn'); b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed'; setTimeout(()=>{b.textContent='انسخ نص العرض / Copy quote text';},1800); };
   $('#waBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(waText(d,location.href)),'_blank');};
   $('#editBtn').onclick=()=>{location.hash='';boot();};
   $('#revBtn').onclick=()=>{window.open('https://wa.me/?text='+encodeURIComponent(revText(d)),'_blank');};
+  $('#linkBtn').onclick=async()=>{const b=$('#linkBtn');const ok=await copyText(location.href);b.textContent=ok?'✓ اتنسخ الرابط / Link copied':'تعذّر النسخ / Copy failed';setTimeout(()=>{b.textContent='انسخ رابط العرض / Copy link';},1800);};
 }
 
 function viewForm(d){
