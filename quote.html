@@ -175,6 +175,12 @@ function viewClient(d){
   $('#linkBtn').onclick=async()=>{const b=$('#linkBtn');const ok=await copyText(location.href);b.textContent=ok?'✓ اتنسخ الرابط / Link copied':'تعذّر النسخ / Copy failed';setTimeout(()=>{b.textContent='انسخ رابط العرض / Copy link';},1800);};
 }
 
+/* مسودة محلية: الفورم بيتحفظ على جهاز الفريق، فلو الصفحة اتقفلت بالغلط ما يضيعش الشغل */
+const DRAFT_KEY='yakut_quote_draft';
+function saveDraft(d){try{localStorage.setItem(DRAFT_KEY,JSON.stringify(d))}catch(e){}}
+function loadDraft(){try{const x=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');return x&&typeof x==='object'?x:null}catch(e){return null}}
+function clearDraft(){try{localStorage.removeItem(DRAFT_KEY)}catch(e){}}
+
 function viewForm(d){
   $('#app').innerHTML='<h1>مولّد عرض السعر (للفريق)</h1>'+
   '<div class="mut">اكتب السعر ونطاق العمل وعدد التعديلات وشرط البداية مرة واحدة. النسختان العربية والإنجليزية تتولّدان من نفس البيانات، فالسعر والمدة ما يختلفوش أبدًا.</div>'+
@@ -202,10 +208,23 @@ function viewForm(d){
     price:$('#f_price').value.trim(),cur:$('#f_cur').value,rev:$('#f_rev').value.trim(),
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
     valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:'',issue:CURRENT_ISSUE});
-  const show=()=>{const d=read();$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';
+  const show=()=>{const d=read();saveDraft(d);$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';
     const w=$('#validWarn'); if(w){const b=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); w.textContent=b.show?b.text:'';}
     return d;};
   const vEl=$('#f_valid'); if(vEl&&!vEl.value){ vEl.value=new Date(Date.now()+15*86400000).toISOString().slice(0,10); }
+  // فيه مسودة محفوظة؟ نعرض استرجاعها بدل ما نكتب من الأول
+  const dr=loadDraft();
+  if(dr&&(dr.client||dr.service||dr.price)){
+    const box=document.createElement('div');box.className='note';box.style.marginTop='10px';
+    box.innerHTML='<b>فيه مسودة محفوظة'+(dr.client?' — '+esc(dr.client):'')+'</b> '+
+      '<button type="button" class="chip" id="draftLoad">استرجعها / Restore</button> '+
+      '<button type="button" class="chip" id="draftDrop">امسحها / Discard</button>';
+    $('#linkBox').parentNode.insertBefore(box,$('#linkBox'));
+    $('#draftLoad').onclick=()=>{['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(k=>{const el=document.getElementById(k);if(el&&dr[k.replace('f_','')]!==undefined&&typeof dr[k.replace('f_','')]!=='object')el.value=dr[k.replace('f_','')]});
+      if(dr.dur&&dr.dur.n!==undefined){$('#f_durn').value=dr.dur.n;$('#f_duru').value=dr.dur.unit;$('#f_durt').value=dr.dur.trigger}
+      box.remove();show();};
+    $('#draftDrop').onclick=()=>{clearDraft();box.remove();};
+  }
   ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
   // اختيار سريع للصلاحية: ٧ / ١٥ / ٣٠ يوم من النهاردة بدل ما تتكتب بالتاريخ كل مرة
   document.querySelectorAll('.chip[data-days]').forEach(b=>{b.addEventListener('click',()=>{
@@ -214,7 +233,7 @@ function viewForm(d){
     $('#f_valid').value=iso; show();
   });});
   show();
-  $('#gen').onclick=()=>{const d=read();if(!d.issue){const t=new Date();d.issue=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
+  $('#gen').onclick=()=>{const d=read();clearDraft();if(!d.issue){const t=new Date();d.issue=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
   // ملخص سطر واحد للفريق — يتحط في الملاحظات أو CRM من غير ما حد يفتح العرض
   $('#sumBtn').onclick=async()=>{const d=read();const bits=[d.no?'#'+d.no:'',d.client,d.service,d.price?(d.price+' '+(d.cur||'')):'',d.valid?'صلاحية '+d.valid:'',issueDate(d)?'إصدار '+issueDate(d):''].filter(Boolean);const ok=await copyText(bits.join(' · '));const b=$('#sumBtn');b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed';setTimeout(()=>{b.textContent='انسخ ملخص للفريق / Copy team summary';},1800);};
   $('#copyLink').onclick=async()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);try{await navigator.clipboard.writeText(url);$('#gen').click();}catch(e){$('#gen').click();}};
