@@ -194,7 +194,8 @@ function viewForm(d){
    '<div class="chips">'+[7,15,30].map(n=>'<button type="button" class="chip" data-days="'+n+'">'+n+' يوم / '+n+'d</button>').join('')+'</div>'+
    '<div class="warnline" id="validWarn"></div></div>'+
    '<div><label>رقم العرض / Quote no. (اختياري)</label><input id="f_no" value="'+esc(d.no)+'"></div></div>'+
-   '<div class="row"><button class="gold" id="gen">أنشئ النسختين / Generate</button><button class="ghost" id="copyLink">انسخ رابط العرض / Copy link</button></div>'+
+   '<div class="row"><button class="gold" id="gen">أنشئ النسختين / Generate</button><button class="ghost" id="copyLink">انسخ رابط العرض / Copy link</button>'+
+   '<button class="ghost" id="sumBtn">انسخ ملخص للفريق / Copy team summary</button></div>'+
    '<div id="linkBox" class="hide"><label>رابط العرض للعميل (فيه النسختان):</label><code id="linkTxt"></code></div>'+
   '</div><div id="preview"></div>';
   const read=()=>({client:$('#f_client').value.trim(),service:$('#f_service').value.trim(),scope:$('#f_scope').value,
@@ -214,6 +215,8 @@ function viewForm(d){
   });});
   show();
   $('#gen').onclick=()=>{const d=read();if(!d.issue){const t=new Date();d.issue=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}const url=location.origin+location.pathname+'#d='+enc(d);$('#linkBox').classList.remove('hide');$('#linkTxt').textContent=url;history.replaceState(null,'','#d='+enc(d));show();};
+  // ملخص سطر واحد للفريق — يتحط في الملاحظات أو CRM من غير ما حد يفتح العرض
+  $('#sumBtn').onclick=async()=>{const d=read();const bits=[d.no?'#'+d.no:'',d.client,d.service,d.price?(d.price+' '+(d.cur||'')):'',d.valid?'صلاحية '+d.valid:'',issueDate(d)?'إصدار '+issueDate(d):''].filter(Boolean);const ok=await copyText(bits.join(' · '));const b=$('#sumBtn');b.textContent=ok?'✓ اتنسخ / Copied':'تعذّر النسخ / Copy failed';setTimeout(()=>{b.textContent='انسخ ملخص للفريق / Copy team summary';},1800);};
   $('#copyLink').onclick=async()=>{const d=read();const url=location.origin+location.pathname+'#d='+enc(d);try{await navigator.clipboard.writeText(url);$('#gen').click();}catch(e){$('#gen').click();}};
 }
 
