@@ -103,6 +103,7 @@ function renderDoc(d,lang){
     '<tr><th>'+L.service+'</th><td>'+esc(d.service||'—')+'</td></tr>'+
     (sc.length?'<tr><th>'+L.scope+'</th><td><ul>'+sc.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></td></tr>':'')+
     '<tr><th>'+L.price+'</th><td><b>'+esc(money(d.price,d.cur))+'</b></td></tr>'+
+    (depositAmt(d)?'<tr><th>'+(ar?'دفعة مقدمة':'Deposit')+'</th><td>'+esc(money(depositAmt(d).amt,d.cur))+' ('+depositAmt(d).pct+'%) — '+(ar?'الباقي عند التسليم':'balance on delivery')+'</td></tr>':'')+
     '<tr><th>'+L.rev+'</th><td>'+esc(ar?revAr(d.rev):revEn(d.rev))+'</td></tr>'+
     '<tr><th>'+L.dur+'</th><td>'+esc(ar?durationAr(d.dur):durationEn(d.dur))+'</td></tr>'+
     (etaText(d)?'<tr><th>'+L.eta+'</th><td>'+esc(etaText(d))+'</td></tr>':'')+
@@ -112,6 +113,14 @@ function renderDoc(d,lang){
 
 /* تاريخ الإصدار: يوم إنشاء العرض، ومحمول في اللينك نفسه عشان ما يتغيّرش لو اتفتح بعدين */
 function issueDate(d){ return (d && d.issue) ? d.issue : ''; }
+
+/* الدفعة المقدمة: نسبة اختيارية من السعر، والمبلغ بيتحسب من السعر المكتوب نفسه */
+function depositAmt(d){
+  const raw=Number(d&&d.dep); if(!isFinite(raw)||raw<=0) return null;
+  const pct=Math.min(Math.round(raw),100);
+  const amt=Math.round(Number(d.price||0)*pct/100);
+  return amt>0?{pct:pct,amt:amt}:null;
+}
 
 /* علامة الصلاحية: عرض منتهي لازم يبان عليه إنه منتهي، في الشاشة وفي الطباعة */
 function expiryBanner(d,lang){
@@ -125,14 +134,18 @@ function quoteText(d){
   const ar=['عرض سعر'+(d.no?' '+d.no:''),'العميل: '+(d.client||'—'),'الخدمة: '+(d.service||'—')];
   if(sc.length) ar.push('نطاق العمل:', ...sc.map(x=>'• '+x.ar));
   if(issueDate(d)) ar.push('تاريخ الإصدار: '+issueDate(d));
-  ar.push('السعر: '+money(d.price,d.cur),'التعديلات: '+revAr(d.rev),'مدة التنفيذ: '+durationAr(d.dur));
+  ar.push('السعر: '+money(d.price,d.cur));
+  if(depositAmt(d)) ar.push('دفعة مقدمة: '+money(depositAmt(d).amt,d.cur)+' ('+depositAmt(d).pct+'%) — الباقي عند التسليم');
+  ar.push('التعديلات: '+revAr(d.rev),'مدة التنفيذ: '+durationAr(d.dur));
   if(etaText(d)) ar.push('التسليم المتوقع (تقديري): '+etaText(d));
   if(d.valid) ar.push('صلاحية العرض: '+d.valid);
   const exAr=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); if(exAr.show) ar.push(exAr.text);
   const en=['Quotation'+(d.no?' '+d.no:''),'Client: '+(d.client||'—'),'Service: '+(d.service||'—')];
   if(sc.length) en.push('Scope of work:', ...sc.map(x=>'• '+x.en));
   if(issueDate(d)) en.push('Issue date: '+issueDate(d));
-  en.push('Price: '+money(d.price,d.cur),'Revisions: '+revEn(d.rev),'Delivery: '+durationEn(d.dur));
+  en.push('Price: '+money(d.price,d.cur));
+  if(depositAmt(d)) en.push('Deposit: '+money(depositAmt(d).amt,d.cur)+' ('+depositAmt(d).pct+'%) — balance on delivery');
+  en.push('Revisions: '+revEn(d.rev),'Delivery: '+durationEn(d.dur));
   if(etaText(d)) en.push('Expected delivery (indicative): '+etaText(d));
   if(d.valid) en.push('Valid until: '+d.valid);
   const exEn=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'en'); if(exEn.show) en.push(exEn.text);
@@ -192,6 +205,7 @@ function viewForm(d){
    '<div class="grid3"><div><label>السعر / Price</label><input id="f_price" inputmode="decimal" value="'+esc(d.price)+'"></div>'+
    '<div><label>العملة / Currency</label><select id="f_cur">'+['TRY','USD','EUR','OMR','SAR','AED'].map(c=>'<option'+(d.cur===c?' selected':'')+'>'+c+'</option>').join('')+'</select></div>'+
    '<div><label>عدد جولات التعديل / Revision rounds</label><input id="f_rev" inputmode="numeric" value="'+esc(d.rev)+'"></div></div>'+
+   '<div class="grid"><div><label>دفعة مقدمة % (اختياري) / Deposit % (optional)</label><input id="f_dep" inputmode="numeric" value="'+esc(d.dep||'')+'"></div><div></div></div>'+
    '<div class="grid3"><div><label>مدة التنفيذ / Duration</label><input id="f_durn" inputmode="numeric" value="'+esc(d.dur.n)+'"></div>'+
    '<div><label>الوحدة / Unit</label><select id="f_duru">'+Object.entries(UNITS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.unit===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div>'+
    '<div><label>تبدأ من / Starts from</label><select id="f_durt">'+Object.entries(TRIGGERS).map(([k,v])=>'<option value="'+k+'"'+(d.dur.trigger===k?' selected':'')+'>'+v[0]+' / '+v[1]+'</option>').join('')+'</select></div></div>'+
@@ -207,7 +221,8 @@ function viewForm(d){
   const read=()=>({client:$('#f_client').value.trim(),service:$('#f_service').value.trim(),scope:$('#f_scope').value,
     price:$('#f_price').value.trim(),cur:$('#f_cur').value,rev:$('#f_rev').value.trim(),
     dur:{n:$('#f_durn').value.trim(),unit:$('#f_duru').value,trigger:$('#f_durt').value},
-    valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:'',issue:CURRENT_ISSUE});
+    valid:$('#f_valid').value,no:$('#f_no').value.trim(),start:$('#f_start')?$('#f_start').value:'',
+    dep:$('#f_dep')?$('#f_dep').value.trim():'',issue:CURRENT_ISSUE});
   const show=()=>{const d=read();saveDraft(d);$('#preview').innerHTML='<div class="panes">'+renderDoc(d,'ar')+renderDoc(d,'en')+'</div>';
     const w=$('#validWarn'); if(w){const b=QuoteExpiry.banner(d.valid,QuoteExpiry.todayISO(),'ar'); w.textContent=b.show?b.text:'';}
     return d;};
@@ -220,12 +235,12 @@ function viewForm(d){
       '<button type="button" class="chip" id="draftLoad">استرجعها / Restore</button> '+
       '<button type="button" class="chip" id="draftDrop">امسحها / Discard</button>';
     $('#linkBox').parentNode.insertBefore(box,$('#linkBox'));
-    $('#draftLoad').onclick=()=>{['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(k=>{const el=document.getElementById(k);if(el&&dr[k.replace('f_','')]!==undefined&&typeof dr[k.replace('f_','')]!=='object')el.value=dr[k.replace('f_','')]});
+    $('#draftLoad').onclick=()=>{['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no','f_dep'].forEach(k=>{const el=document.getElementById(k);if(el&&dr[k.replace('f_','')]!==undefined&&typeof dr[k.replace('f_','')]!=='object')el.value=dr[k.replace('f_','')]});
       if(dr.dur&&dr.dur.n!==undefined){$('#f_durn').value=dr.dur.n;$('#f_duru').value=dr.dur.unit;$('#f_durt').value=dr.dur.trigger}
       box.remove();show();};
     $('#draftDrop').onclick=()=>{clearDraft();box.remove();};
   }
-  ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
+  ['f_client','f_service','f_scope','f_price','f_cur','f_rev','f_durn','f_duru','f_durt','f_start','f_valid','f_no','f_dep'].forEach(id=>{const el=document.getElementById(id);el.addEventListener('input',show);el.addEventListener('change',show);});
   // اختيار سريع للصلاحية: ٧ / ١٥ / ٣٠ يوم من النهاردة بدل ما تتكتب بالتاريخ كل مرة
   document.querySelectorAll('.chip[data-days]').forEach(b=>{b.addEventListener('click',()=>{
     const days=Number(b.dataset.days)||0; const t=new Date(Date.now()+days*86400000);
